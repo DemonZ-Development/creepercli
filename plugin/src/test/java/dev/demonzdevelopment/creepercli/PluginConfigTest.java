@@ -43,7 +43,7 @@ class PluginConfigTest {
     void testDefaultsLoadFromShippedConfig() {
         PluginConfig cfg = new PluginConfig(plugin);
 
-        assertEquals(2, cfg.configVersion());
+        assertEquals(3, cfg.configVersion());
         assertEquals("127.0.0.1", cfg.networkHost());
         assertEquals(45678, cfg.networkPort());
         assertEquals(16, cfg.maxConnections());
@@ -51,6 +51,9 @@ class PluginConfigTest {
         assertEquals(List.of("list", "whitelist *", "say *", "restart"), cfg.execAllowlist());
         assertEquals(30.0, cfg.commandsPerSecond());
         assertEquals(30_000, cfg.handshakeTimeoutMillis());
+        assertEquals(3_600_000, cfg.transferIdleTimeoutMillis());
+        assertEquals("auto", cfg.updateSource());
+        assertEquals("stable", cfg.updateChannel());
         assertFalse(cfg.debugLog());
     }
 
@@ -91,6 +94,9 @@ class PluginConfigTest {
         assertTrue(raw.contains("config-version: " + PluginConfig.CURRENT_CONFIG_VERSION));
         assertTrue(raw.contains("debug-log: false"), "migration must inject missing defaults");
         assertTrue(raw.contains("server-root"));
+        assertTrue(raw.contains("transfer-idle-timeout-minutes: 60"));
+        assertTrue(raw.contains("source: auto"));
+        assertTrue(raw.contains("channel: stable"));
     }
 
     @Test
