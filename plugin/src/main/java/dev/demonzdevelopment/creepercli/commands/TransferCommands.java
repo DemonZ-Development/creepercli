@@ -52,4 +52,8 @@ public final class TransferCommands {
     public JsonObject list(ClientConnection conn, JsonObject params) throws CreeperError {
         return manager().list(conn, params);
     }
+
+    public JsonObject active(ClientConnection conn) throws CreeperError {
+        return manager().active(conn);
+    }
 }
