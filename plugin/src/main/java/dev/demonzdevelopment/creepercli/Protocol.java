@@ -29,6 +29,9 @@ public final class Protocol {
     public static final String ACTION_FS_CP = "fs.cp";
     public static final String ACTION_FS_MV = "fs.mv";
     public static final String ACTION_FS_INFO = "fs.info";
+    public static final String ACTION_FS_HASH = "fs.hash";
+    public static final String ACTION_FS_DU = "fs.du";
+    public static final String ACTION_FS_DIFF = "fs.diff";
 
     public static final String ACTION_FS_EDIT_LOCK = "fs.edit.lock";
     public static final String ACTION_FS_EDIT_PUSH = "fs.edit.push";
@@ -45,14 +48,18 @@ public final class Protocol {
     public static final String ACTION_XFER_PULL_FINISH = "xfer.pull.finish";
     public static final String ACTION_XFER_ABORT = "xfer.abort";
     public static final String ACTION_XFER_LIST = "xfer.list";
+    public static final String ACTION_XFER_ACTIVE = "xfer.active";
 
     public static final String ACTION_EXEC_RUN = "exec.run";
 
     public static final String ACTION_MONITOR_STATS = "monitor.stats";
     public static final String ACTION_MONITOR_TPS = "monitor.tps";
     public static final String ACTION_MONITOR_TOP = "monitor.top";
+    public static final String ACTION_MONITOR_DISK = "monitor.disk";
     public static final String ACTION_MONITOR_LOG_START = "monitor.log.start";
     public static final String ACTION_MONITOR_LOG_STOP = "monitor.log.stop";
+
+    public static final String ACTION_SERVER_PLAYERS = "server.players";
 
     public static final String EVENT_LOG_LINE = "log.line";
 
