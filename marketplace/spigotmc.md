@@ -3,7 +3,7 @@
 [SIZE=6][B]CreeperCLI[/B][/SIZE]
 Remote administration plugin and Node.js CLI for Minecraft servers and proxies over TCP.[/CENTER]
 
-Manage files, configs, allowlisted console commands, transfers, and live metrics from your terminal without a web panel.
+Manage files, configs, console commands, transfers, and metrics over TCP without a web panel.
 
 [B]It is:[/B]
 [LIST]
@@ -36,3 +36,8 @@ Docs, commands, config, and Waterfall notes: [URL=https://demonz-development.git
 Support: [URL=https://discord.com/invite/zCkE44hsBR]Discord[/URL] | Bugs: [URL=https://github.com/DemonZ-Development/creepercli/issues]GitHub Issues[/URL]
 
 Use CreeperCLI only on servers you own or administer.
+
+[HR][/HR]
+[B]Sponsored By[/B]
+[URL=https://nexeu.zip][IMG]https://whodoesntloveavatars.s3.fra.databucket.eu/assets/promo.png[/IMG][/URL]
+Server hosting for this project is sponsored by [URL=https://nexeu.zip]Nexeu Hosting[/URL].

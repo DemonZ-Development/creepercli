@@ -46,6 +46,14 @@ Codename "Respawn". Targets Minecraft 26.x (including 26.4.1), adds file utility
 The plugin binds `127.0.0.1:45678` by default with no built-in TLS yet. Connect over an SSH tunnel or VPN, enable TOTP 2FA with `creepercli totp setup`, and run the server as a non-root user. See the [Security Wiki](https://demonz-development.github.io/creepercli/security/).
 
 CreeperCLI grants privileged remote access to your Minecraft server; use it only on servers you own or administer.
+
+---
+
+## Sponsored By
+
+[![Nexeu Hosting](https://whodoesntloveavatars.s3.fra.databucket.eu/assets/promo.png)](https://nexeu.zip)
+
+Server hosting for this project is sponsored by [Nexeu Hosting](https://nexeu.zip).
 ```
 
 ## Release Checklist

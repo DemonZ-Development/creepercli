@@ -39,3 +39,11 @@ Support is available on [Discord](https://discord.com/invite/zCkE44hsBR). If a s
 If you find a bug, [open an issue on GitHub](https://github.com/DemonZ-Development/creepercli/issues).
 
 CreeperCLI grants privileged remote access to your Minecraft server; use it only on servers you own or administer.
+
+---
+
+## Sponsored By
+
+[![Nexeu Hosting](https://whodoesntloveavatars.s3.fra.databucket.eu/assets/promo.png)](https://nexeu.zip)
+
+Server hosting for this project is sponsored by [Nexeu Hosting](https://nexeu.zip).
