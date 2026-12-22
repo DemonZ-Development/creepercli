@@ -168,4 +168,72 @@ test('JSON frame request stringification and response parsing', async (t) => {
     client.socket = null;
     await assert.rejects(client.request('ping'), /Connection closed/);
   });
+
+  await t.test('close rejects pending requests and clears timers', async () => {
+    const client = new CreeperClient({ host: 'localhost', port: 9999 });
+    client.socket = { end() {}, destroy() {}, destroyed: false, writable: true, write() {} };
+    const pendingReq = client.request('monitor.log.stop', {}, { timeoutMs: 300000 });
+    assert.equal(client.pending.size, 1);
+    client.close();
+    assert.equal(client.pending.size, 0);
+    await assert.rejects(pendingReq, /Connection closed/);
+  });
+});
+
+test('CreeperClient reconnect', async (t) => {
+  const net = require('net');
+
+  async function startServer() {
+    const connections = [];
+    const server = net.createServer((socket) => {
+      connections.push(socket);
+      let buffer = '';
+      socket.on('data', (chunk) => {
+        buffer += chunk.toString('utf8');
+        let idx;
+        while ((idx = buffer.indexOf('\n')) !== -1) {
+          const line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 1);
+          if (!line.trim()) continue;
+          const frame = JSON.parse(line);
+          socket.write(JSON.stringify({ v: 1, type: 'response', id: frame.id, ok: true, data: { action: frame.action } }) + '\n');
+        }
+      });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return { server, connections, port: server.address().port };
+  }
+
+  await t.test('skips reconnecting while the socket is alive', async () => {
+    const { server, connections, port } = await startServer();
+    const client = new CreeperClient({ host: '127.0.0.1', port });
+    try {
+      await client.connect();
+      await client.reconnect();
+      assert.equal(connections.length, 1);
+      const res = await client.request('ping');
+      assert.deepEqual(res, { action: 'ping' });
+    } finally {
+      client.close();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  await t.test('reconnects after socket loss without stale close interference', async () => {
+    const { server, connections, port } = await startServer();
+    const client = new CreeperClient({ host: '127.0.0.1', port });
+    try {
+      await client.connect();
+      assert.deepEqual(await client.request('ping'), { action: 'ping' });
+      client.socket.destroy();
+      await client.reconnect();
+      assert.equal(connections.length, 2);
+      assert.deepEqual(await client.request('ping'), { action: 'ping' });
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      assert.deepEqual(await client.request('pong'), { action: 'pong' });
+    } finally {
+      client.close();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });
