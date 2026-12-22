@@ -2,6 +2,7 @@
 
 package dev.demonzdevelopment.creepercli.transfer;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.demonzdevelopment.creepercli.CreeperCLIPlugin;
 import dev.demonzdevelopment.creepercli.CreeperError;
@@ -252,6 +253,105 @@ class TransferManagerTest {
         CreeperError err = assertThrows(CreeperError.class, () -> transfers.pushFinish(conn, finish));
         assertEquals(dev.demonzdevelopment.creepercli.Protocol.ERR_CHECKSUM_MISMATCH, err.code());
         assertFalse(Files.exists(tempRoot.resolve("digest.bin")));
+    }
+
+    @Test
+    void pushResumesAfterSessionChange() throws Exception {
+        byte[] data = new byte[2048];
+        for (int i = 0; i < data.length; i++) data[i] = (byte) (i * 31);
+        String sha = sha256Hex(data);
+        JsonObject startParams = new JsonObject();
+        startParams.addProperty("path", "/resume.bin");
+        startParams.addProperty("size", data.length);
+        startParams.addProperty("sha256", sha);
+        JsonObject start = transfers.pushStart(conn, startParams);
+        String id = start.get("transferId").getAsString();
+
+        JsonObject first = new JsonObject();
+        first.addProperty("transferId", id);
+        first.addProperty("index", 0);
+        first.addProperty("data", Base64.getEncoder().encodeToString(java.util.Arrays.copyOfRange(data, 0, 1024)));
+        transfers.pushChunk(conn, first);
+
+        transfers.abortByToken("unrelated_token");
+
+        Session reconnected = new Session("rotated_token", "admin", "127.0.0.1",
+                new dev.demonzdevelopment.creepercli.security.RateLimiter(100, 100));
+        when(conn.session()).thenReturn(reconnected);
+
+        JsonObject resumeParams = new JsonObject();
+        resumeParams.addProperty("path", "/resume.bin");
+        resumeParams.addProperty("size", data.length);
+        resumeParams.addProperty("sha256", sha);
+        resumeParams.addProperty("transferId", id);
+        JsonObject resumed = transfers.pushStart(conn, resumeParams);
+        assertEquals(id, resumed.get("transferId").getAsString());
+        assertEquals(1024, resumed.get("received").getAsLong());
+        assertTrue(resumed.get("resumed").getAsBoolean());
+
+        JsonObject second = new JsonObject();
+        second.addProperty("transferId", id);
+        second.addProperty("index", 1);
+        second.addProperty("data", Base64.getEncoder().encodeToString(java.util.Arrays.copyOfRange(data, 1024, 2048)));
+        transfers.pushChunk(conn, second);
+
+        JsonObject finish = new JsonObject();
+        finish.addProperty("transferId", id);
+        finish.addProperty("sha256", sha);
+        JsonObject done = transfers.pushFinish(conn, finish);
+        assertEquals(sha, done.get("sha256").getAsString());
+        assertTrue(java.util.Arrays.equals(data, Files.readAllBytes(tempRoot.resolve("resume.bin"))));
+    }
+
+    @Test
+    void resumeRejectsMismatchedParameters() throws Exception {
+        byte[] data = new byte[64];
+        String sha = sha256Hex(data);
+        JsonObject startParams = new JsonObject();
+        startParams.addProperty("path", "/strict.bin");
+        startParams.addProperty("size", data.length);
+        startParams.addProperty("sha256", sha);
+        String id = transfers.pushStart(conn, startParams).get("transferId").getAsString();
+
+        JsonObject resumeParams = new JsonObject();
+        resumeParams.addProperty("path", "/strict.bin");
+        resumeParams.addProperty("size", data.length + 1);
+        resumeParams.addProperty("sha256", sha);
+        resumeParams.addProperty("transferId", id);
+        CreeperError error = assertThrows(CreeperError.class, () -> transfers.pushStart(conn, resumeParams));
+        assertEquals(dev.demonzdevelopment.creepercli.Protocol.ERR_BAD_REQUEST, error.code());
+    }
+
+    @Test
+    void activeListsTransfersAndAbortByUsernameCleansUp() throws Exception {
+        byte[] data = new byte[64];
+        String sha = sha256Hex(data);
+        JsonObject pushParams = new JsonObject();
+        pushParams.addProperty("path", "/active.bin");
+        pushParams.addProperty("size", data.length);
+        pushParams.addProperty("sha256", sha);
+        String pushId = transfers.pushStart(conn, pushParams).get("transferId").getAsString();
+        assertTrue(transfers.isActiveOwnedTransfer(conn, pushId));
+        assertFalse(transfers.isActiveOwnedTransfer(conn, "missing"));
+
+        Files.write(tempRoot.resolve("source.bin"), data);
+        JsonObject pullParams = new JsonObject();
+        pullParams.addProperty("path", "/source.bin");
+        String pullId = transfers.pullStart(conn, pullParams).get("transferId").getAsString();
+        assertTrue(transfers.isActiveOwnedTransfer(conn, pullId));
+
+        JsonArray list = transfers.active(conn).getAsJsonArray("transfers");
+        assertEquals(2, list.size());
+        assertEquals("push", list.get(0).getAsJsonObject().get("direction").getAsString());
+        assertEquals("pull", list.get(1).getAsJsonObject().get("direction").getAsString());
+
+        transfers.abortByUsernameExcept("admin", null);
+        assertFalse(transfers.isActiveOwnedTransfer(conn, pushId));
+        assertFalse(transfers.isActiveOwnedTransfer(conn, pullId));
+        assertEquals(0, transfers.active(conn).getAsJsonArray("transfers").size());
+        try (var files = Files.list(tempRoot)) {
+            assertTrue(files.noneMatch(p -> p.getFileName().toString().contains("creepercli-part")));
+        }
     }
 
     private static JsonObject pushIdParams(String id) {
