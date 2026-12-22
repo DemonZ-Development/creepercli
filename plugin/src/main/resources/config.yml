@@ -9,7 +9,7 @@
 # Internal configuration format version. Used by the auto-migration engine to
 # seamlessly inject new default settings on plugin updates without overwriting
 # your custom passwords, ports, or allowlist settings.
-config-version: 2
+config-version: 3
 
 # ------------------------------------------------------------------------------
 # NETWORK SETTINGS
@@ -90,6 +90,12 @@ limits:
 
   # Maximum total file size (in bytes) allowed for a single file transfer (1 GB).
   max-transfer-bytes: 1073741824
+
+  transfer-idle-timeout-minutes: 60
+
+update:
+  source: "auto"
+  channel: "stable"
 
 # ------------------------------------------------------------------------------
 # MONITORING & CONSOLE STREAMING
