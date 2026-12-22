@@ -69,6 +69,8 @@ The command is not in `exec.allowlist`. Add a pattern (`list`, `say *`, `whiteli
 
 The command ran, since it is allowlisted, but reported failure (for example `whitelist add x` when x exists). Exit code is 1.
 
+On Waterfall, `exec glist` fails if `modules/cmd_list.jar` is missing. Waterfall's built-in module downloader still points at retired `api.papermc.io/v2` URLs and leaves `modules/` empty; download `cmd_list` (and any other needed modules) for your build from PaperMC Fill v3 (`https://fill.papermc.io/v3/projects/waterfall/versions/<version>/builds/<build>`) into `modules/` and restart the proxy.
+
 ## Server-side checks
 
 ### Plugin not enabling?
@@ -77,7 +79,7 @@ The console shows one of:
 
 - `Failed to bind TCP ...` — port in use or host invalid. Change `network.*` and restart.
 - `Cannot initialize sandbox root: ...` — `sandbox.server-root` is invalid or unreadable.
-- A Java version error — run Paper on Java 21+.
+- A Java version error - run Paper 26.x and Velocity 4.4.1 on Java 25+, or BungeeCord/Waterfall on Java 21+.
 
 ### Where's the audit trail?
 
