@@ -10,6 +10,12 @@ import dev.demonzdevelopment.creepercli.Json;
 import dev.demonzdevelopment.creepercli.Protocol;
 import dev.demonzdevelopment.creepercli.net.ClientConnection;
 
+import java.io.IOException;
+import java.nio.file.FileStore;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+
 public final class MonitorCommands {
     private final CreeperCLIPlugin plugin;
 
@@ -23,6 +29,30 @@ public final class MonitorCommands {
 
     public JsonObject tps(ClientConnection conn) {
         return plugin.tps().snapshot();
+    }
+
+    public JsonObject disk(ClientConnection conn, JsonObject params) throws CreeperError {
+        String path = Json.opt(params, "path", ".");
+        Path p = conn.resolve(path);
+        if (!Files.exists(p, LinkOption.NOFOLLOW_LINKS)) {
+            throw new CreeperError(Protocol.ERR_NOT_FOUND, "No such file or directory: " + path);
+        }
+        try {
+            FileStore store = Files.getFileStore(p);
+            long total = store.getTotalSpace();
+            long usable = store.getUsableSpace();
+            long used = total - usable;
+            JsonObject res = new JsonObject();
+            res.addProperty("path", plugin.sanitizer().toJailPath(p));
+            res.addProperty("total", total);
+            res.addProperty("usable", usable);
+            res.addProperty("used", used);
+            res.addProperty("percentUsed", total > 0 ? used * 100.0 / total : 0.0);
+            res.addProperty("fileStore", store.type());
+            return res;
+        } catch (IOException e) {
+            throw new CreeperError(Protocol.ERR_IO, e.getMessage() == null ? "I/O error" : e.getMessage());
+        }
     }
 
     public JsonObject top(ClientConnection conn) {
