@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a bug in the CreeperCLI plugin or Node.js CLI
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste passwords, TOTP secrets, session tokens, or private server credentials.
+        For security vulnerabilities, use GitHub Security Advisories or email `demonzdevelopment@gmail.com`.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Java plugin (Paper / Purpur / Spigot 26.x)
+        - Java plugin (Velocity)
+        - Java plugin (BungeeCord / Waterfall)
+        - Node.js CLI
+        - Documentation / Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Include CreeperCLI version, server/proxy version, and Java or Node.js version.
+      placeholder: CreeperCLI 1.3.0, Paper 26.4.1, Java 25, Node.js 22
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run ...
+        2. Execute ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Sanitized Config
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submit Checklist
+      options:
+        - label: I removed passwords, tokens, TOTP secrets, and private host details.
+          required: true
+        - label: I checked existing issues and the wiki troubleshooting page first.
+          required: true
