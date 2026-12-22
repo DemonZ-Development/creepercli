@@ -1,7 +1,7 @@
 name: CreeperCLI
-version: 1.1.0
+version: 1.3.0
 main: dev.demonzdevelopment.creepercli.platform.bukkit.BukkitLoader
-api-version: '1.21'
+api-version: '26.1'
 description: Remote administration TCP plugin with a hardened file sandbox
 website: https://github.com/DemonZ-Development/creepercli
 commands:
