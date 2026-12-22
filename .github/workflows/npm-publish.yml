@@ -1,9 +1,7 @@
 name: NPM Publish
 
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,7 +31,7 @@ jobs:
       - name: Verify release version and package
         working-directory: cli
         run: |
-          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch" || test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           npm audit --omit=dev --audit-level=high
           npm pack --dry-run
 
