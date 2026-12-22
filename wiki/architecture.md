@@ -3,7 +3,7 @@
 CreeperCLI is two processes connected by a TCP socket speaking JSON lines.
 
 ```
-Your machine                           Server (Paper 1.21+)
+Your machine                           Server (Paper 26.x / Velocity / BungeeCord)
 ┌─────────────────────┐                ┌──────────────────────────────────┐
 │ creepercli (Node)   │  TCP / JSON    │ CreeperCLI plugin                │
 │ REPL, transfers,    │◄──────────────►│ TcpServer (127.0.0.1:45678)      │
