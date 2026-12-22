@@ -19,7 +19,8 @@ class PlatformDescriptorTest {
             Map<?, ?> descriptor = new Yaml().load(in);
             String main = String.valueOf(descriptor.get("main"));
             assertEquals("dev.demonzdevelopment.creepercli.platform.bukkit.BukkitLoader", main);
-            assertEquals("1.1.0", String.valueOf(descriptor.get("version")));
+            assertEquals("1.3.0", String.valueOf(descriptor.get("version")));
+            assertEquals("26.1", String.valueOf(descriptor.get("api-version")));
             assertTrue(JavaPlugin.class.isAssignableFrom(Class.forName(main)));
         }
     }
@@ -28,13 +29,13 @@ class PlatformDescriptorTest {
     void proxyDescriptorsMatchReleaseVersionAndLoaders() throws Exception {
         try (InputStream in = getClass().getResourceAsStream("/bungee.yml")) {
             Map<?, ?> descriptor = new Yaml().load(in);
-            assertEquals("1.1.0", String.valueOf(descriptor.get("version")));
+            assertEquals("1.3.0", String.valueOf(descriptor.get("version")));
             assertEquals("dev.demonzdevelopment.creepercli.platform.bungee.BungeeLoader",
                     String.valueOf(descriptor.get("main")));
         }
         try (InputStream in = getClass().getResourceAsStream("/velocity-plugin.json")) {
             JsonObject descriptor = JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject();
-            assertEquals("1.1.0", descriptor.get("version").getAsString());
+            assertEquals("1.3.0", descriptor.get("version").getAsString());
             assertEquals("dev.demonzdevelopment.creepercli.platform.velocity.VelocityLoader",
                     descriptor.get("main").getAsString());
         }
