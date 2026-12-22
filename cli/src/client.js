@@ -30,11 +30,21 @@ class CreeperClient extends EventEmitter {
       socket.on('connect', () => resolve());
       socket.on('error', (err) => reject(err));
       socket.on('close', () => {
-        if (this.socket === socket) this.socket = null;
+        if (this.socket !== socket) return;
+        this.socket = null;
         this._onClose();
       });
       socket.on('data', (chunk) => this._onData(chunk));
     });
+  }
+
+  async reconnect() {
+    if (this.socket && !this.socket.destroyed && this.socket.writable !== false) return;
+    this.close();
+    this.buffer = '';
+    this._decoder = new StringDecoder('utf8');
+    this._failAll(new ProtocolError(ERR.INTERNAL, 'Connection closed'));
+    await this.connect();
   }
 
   _onData(chunk) {
@@ -127,10 +137,12 @@ class CreeperClient extends EventEmitter {
 
   close() {
     if (this.socket) {
-      this.socket.end();
-      this.socket.destroy();
+      const socket = this.socket;
       this.socket = null;
+      socket.end();
+      socket.destroy();
     }
+    this._failAll(new ProtocolError(ERR.INTERNAL, 'Connection closed'));
   }
 }
 
