@@ -2,9 +2,10 @@
 
 'use strict';
 
-const { formatStats, formatTps } = require('../formatters');
+const { formatStats, formatTps, formatDisk, formatPlayers, formatLogLine } = require('../formatters');
 const { runTop } = require('../top');
 const { EVENT_LOG_LINE } = require('../protocol');
+const { paint, dim, icon } = require('../theme');
 
 async function stats(ctx) {
   const res = await ctx.client.request('monitor.stats');
@@ -14,6 +15,17 @@ async function stats(ctx) {
 async function tps(ctx) {
   const res = await ctx.client.request('monitor.tps');
   console.log(formatTps(res));
+}
+
+async function disk(ctx, args) {
+  const path = args.find((a) => !a.startsWith('-')) || '.';
+  const res = await ctx.client.request('monitor.disk', { path });
+  console.log(formatDisk(res));
+}
+
+async function players(ctx) {
+  const res = await ctx.client.request('server.players');
+  console.log(formatPlayers(res));
 }
 
 async function top(ctx) {
@@ -27,14 +39,15 @@ async function log(ctx, args) {
     else if (args[i].startsWith('--grep=')) grep = args[i].slice(7);
   }
   const res = await ctx.client.request('monitor.log.start', { grep });
-  console.log(`Streaming console log (Ctrl+C to stop)${res.grep ? ' filtered by "' + res.grep + '"' : ''}`);
-  if (res.buffer && res.buffer.length) console.log(res.buffer.join('\n'));
+  const filter = res.grep ? ` ${dim('filtered by')} ${paint('highlight', `"${res.grep}"`)}` : '';
+  console.log(`${paint('warn', icon('warn'))} Streaming console log ${dim('(Ctrl+C to stop)')}${filter}`);
+  if (res.buffer && res.buffer.length) console.log(res.buffer.map(formatLogLine).join('\n'));
   let stop = null;
   let stopped = false;
   try {
     await new Promise((resolve) => {
       const onLine = (event, data) => {
-        if (event === EVENT_LOG_LINE) console.log(data.message);
+        if (event === EVENT_LOG_LINE) console.log(formatLogLine(data.message != null ? data.message : data.line));
       };
       ctx.client.on('event', onLine);
       stop = () => {
@@ -57,4 +70,4 @@ async function log(ctx, args) {
   }
 }
 
-module.exports = { stats, tps, top, log };
+module.exports = { stats, tps, disk, players, top, log };
