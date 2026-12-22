@@ -2,12 +2,19 @@
 
 package dev.demonzdevelopment.creepercli.platform.velocity;
 
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.ServerConnection;
+import com.velocitypowered.api.proxy.server.ServerInfo;
 import dev.demonzdevelopment.creepercli.CreeperCLIPlugin;
 import dev.demonzdevelopment.creepercli.platform.ConsoleBridge;
 import dev.demonzdevelopment.creepercli.platform.Platform;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -78,6 +85,35 @@ public final class VelocityPlatform implements Platform {
     @Override
     public ConsoleBridge consoleBridge(CreeperCLIPlugin core) {
         return new VelocityConsoleBridge(server, core);
+    }
+
+    @Override
+    public List<PlayerInfo> onlinePlayers() {
+        List<PlayerInfo> out = new ArrayList<>();
+        for (Player player : server.getAllPlayers()) {
+            Optional<ServerConnection> connection = player.getCurrentServer();
+            String currentServer = connection
+                    .map(ServerConnection::getServerInfo)
+                    .map(ServerInfo::getName)
+                    .orElse(null);
+            long ping = player.getPing();
+            out.add(new PlayerInfo(
+                    player.getUsername(),
+                    player.getUniqueId().toString(),
+                    player.getUsername(),
+                    null,
+                    currentServer,
+                    null,
+                    (int) Math.max(0, Math.min(Integer.MAX_VALUE, ping))
+            ));
+        }
+        out.sort(Comparator.comparing(PlayerInfo::name, String.CASE_INSENSITIVE_ORDER));
+        return out;
+    }
+
+    @Override
+    public int maxPlayers() {
+        return server.getConfiguration().getShowMaxPlayers();
     }
 
     
