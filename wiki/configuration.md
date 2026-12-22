@@ -5,7 +5,7 @@ The plugin writes a default `plugins/CreeperCLI/config.yml` on first boot. Edit 
 Full default file:
 
 ```yaml
-config-version: 2
+config-version: 3
 
 network:
   # Localhost is the secure default; use 0.0.0.0 only behind a tunnel, VPN, or private network
@@ -42,6 +42,11 @@ limits:
   file-lock-ttl-minutes: 5
   transfer-chunk-size: 65536
   max-transfer-bytes: 1073741824
+  transfer-idle-timeout-minutes: 60
+
+update:
+  source: "auto"
+  channel: "stable"
 
 monitor:
   log-buffer-lines: 500
@@ -99,6 +104,7 @@ When you upgrade the plugin, missing keys are injected into `config.yml` automat
 | `file-lock-ttl-minutes` | `5` | How long an `edit` lock survives if the client dies. |
 | `transfer-chunk-size` | `65536` (64 KiB) | Chunk size for push and pull streams. |
 | `max-transfer-bytes` | `1073741824` (1 GiB) | Per-transfer size cap, server-side. |
+| `transfer-idle-timeout-minutes` | `60` | Idle retention window for resumable server transfers. |
 
 ## `monitor`
 
@@ -116,7 +122,7 @@ When you upgrade the plugin, missing keys are injected into `config.yml` automat
 
 ## Update checker
 
-The plugin checks Modrinth (project `fPKEvBZo`) silently every 4 hours. A new version prints a notice to the console and to OP players on join. Run `/creepercli update` to check manually.
+The plugin checks both DemonZ (`https://demonz.org/api/projects/creepercli/updates`) and Modrinth (project `fPKEvBZo`) silently every 4 hours, filtering by loader, Minecraft version (for non-proxy servers), and release channel using SemVer 2.0.0 comparison. Configure `update.source` (`auto`, `demonz`, or `modrinth`) and `update.channel` (`stable`, `rc`, `beta`, or `alpha`). A new version prints a notice to the console and to OP players on join. Run `/creepercli update` to check manually.
 
 ## Usage metrics (bStats)
 
