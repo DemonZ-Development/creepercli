@@ -4,19 +4,19 @@
 
 | Component | Requirement |
 |---|---|
-| Server/proxy | Paper/Spigot 1.21.x, BungeeCord/Waterfall, or Velocity |
-| Java | 21 or newer, the same JVM Paper runs on |
+| Server/proxy | Paper/Purpur/Spigot 26.x (including 26.4.1), Velocity 4.4.1, or BungeeCord/Waterfall |
+| Java | Java 25 for Paper 26.x and Velocity 4.4.1; Java 21 or newer for BungeeCord/Waterfall (the same JVM the server runs on) |
 | Your machine | Node.js 18+ |
 | Network | Your machine can reach the server, directly or through an SSH tunnel |
 
 ## 1. Install the plugin
 
-Download `CreeperCLI-1.1.0.jar` from Modrinth, or build it:
+Download `CreeperCLI-1.3.0.jar` from Modrinth, or build it:
 
 ```bash
 cd plugin
 mvn -B package
-# plugin/target/CreeperCLI-1.1.0.jar
+# plugin/target/CreeperCLI-1.3.0.jar
 ```
 
 Copy the jar into the server or proxy's `plugins/` folder and restart. First boot creates `config.yml` and starts the TCP listener on `127.0.0.1:45678` by default. See [configuration.md](configuration.md) for every key.
@@ -48,9 +48,9 @@ Enter your username and password. If the account has 2FA, enter the TOTP code. T
 
 ```text
 Authenticated as alice. Session valid for 15 minutes.
-Entering interactive REPL shell...
+Entering interactive REPL shell (type "help" for commands, "exit" or "q" to quit)...
 
-alice@<server-ip>:/>
+alice@<server-ip>:/ ❯
 ```
 
 ## 5. First commands
@@ -61,8 +61,9 @@ Inside the REPL, no `creepercli` prefix:
 ping              # pong, server time, plugin version
 ls /              # server root
 cat server.properties
-stats             # CPU / RAM / disk
+stats             # CPU / RAM / disk with usage bars
 tps               # ticks per second
+doctor            # connectivity, session, and server checks
 q                 # exit
 ```
 
