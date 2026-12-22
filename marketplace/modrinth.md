@@ -1,122 +1,41 @@
-CreeperCLI lets you manage your Minecraft server from your terminal. Install the plugin on your server and the Node.js CLI on your computer, then connect over TCP.
+[![CreeperCLI](https://raw.githubusercontent.com/DemonZ-Development/creepercli/main/assets/banner.webp)](https://demonz.org)
+# CreeperCLI
 
-Browse server files, open a config in your editor, and upload your changes when you're done. You can also transfer files, sync folders, run console commands, and watch the server log. TPS, memory, and disk stats are available from the same terminal.
+CreeperCLI is a remote administration plugin and Node.js CLI for Minecraft servers and proxies. Run the plugin on your server, install the CLI on your computer, and manage files, console commands, transfers, and live metrics over TCP without a web panel.
 
-## Install
+It is:
 
-1. Put `CreeperCLI-1.0.0.jar` in `plugins/` and restart.
-2. Create a login: `/creepercli user add <name> <password>`
-3. Install the CLI: `npm install -g creepercli`
-4. Log in: `creepercli login --host <ip> --port 45678`
+* **fast** - runs lightweight NDJSON RPC over TCP with no web dashboard or database required.
+* **sandboxed** - jails every file path inside the server root and blocks `..` and symlink escapes (`E_PATH_ESCAPE`).
+* **built for recovery** - verifies uploads and downloads with SHA-256 and resumes dropped transfers automatically.
+* **multi-platform** - ships one shaded jar for Paper, Purpur, and Spigot 26.x (Java 25+), Velocity 4.4.1 (Java 25+) and 3.5.1 (Java 21+), and BungeeCord or Waterfall (Java 21+).
+* **scriptable** - works as one-shot shell commands, piped plain text, or an interactive REPL with themes and tab completion.
+* **free and open source** - released under the Apache License 2.0 with full source on GitHub.
 
-### Commands
+### Also Included
 
-**Simple CLI commands:**
+* **File tools and editor lock** - browse, search, hash, measure, diff, and open remote files in your local `$EDITOR` under a 5-minute lock.
+* **Monitoring and players** - inspect `stats`, `disk`, `tps`, `players` (ping, world or server, game mode), `top` sparklines, `doctor`, and filtered `log --grep` streams.
+* **Allowlisted console** - `exec` runs only patterns in `exec.allowlist` (`list`, `whitelist *`, `say *`, `restart` by default) and strips duplicate log lines and `§` color codes.
+* **Security defaults** - binds `127.0.0.1:45678` (no built-in TLS yet; tunnel over SSH or VPN), hashes passwords with bcrypt cost 12, enforces IP-bound 15-minute sessions, throttles logins with fail2ban, and writes an append-only audit log.
+* **Optional toggles and metrics** - TOTP 2FA stays off per account until you run `creepercli totp setup`. Plugin update checks query DemonZ and Modrinth (`update.source: auto`, `update.channel: stable`). Anonymous bStats metrics (ID `33129`) ship enabled; disable them in `plugins/bStats/config.yml`.
+* **Auto-migrating config** - `plugins/CreeperCLI/config.yml` (`config-version: 3`) adds new defaults on upgrade without wiping your settings.
 
-| Command | What it does |
-|---|---|
-| `creepercli ls <path>` | List a directory |
-| `creepercli cat <path>` | Show a file |
-| `creepercli edit <path>` | Open a file in your editor, push it back on save |
-| `creepercli cpush <local> <remote>` | Upload a file, checksum-verified |
-| `creepercli cpull <remote> <local>` | Download a file |
-| `creepercli csync <remote> <local>` | Sync a folder both ways |
-| `creepercli exec <command>` | Run a console command, allowlist only |
-| `creepercli log --grep <pattern>` | Watch the console, filtered |
-| `creepercli stats` | Memory, disk, uptime |
-| `creepercli tps` | TPS over 1, 5, and 15 minutes |
-| `creepercli top` | Live process dashboard |
-| `creepercli repl` | Interactive shell |
-| `creepercli passwd` | Change your password |
-| `creepercli totp setup` | Turn on 2FA |
-| `creepercli logout` | End the session |
+For full command tables, error codes, and configuration keys, see the [CLI Commands Wiki](https://demonz-development.github.io/creepercli/cli-commands/), [Console Commands Wiki](https://demonz-development.github.io/creepercli/console-commands/), and [Configuration Wiki](https://demonz-development.github.io/creepercli/configuration/).
 
-Or drop the prefix and use the shell instead:
+### Quick Start
+1. Drop `CreeperCLI-1.3.0.jar` into `plugins/` (Java 25+ for Paper 26.x and Velocity 4.4.1; Java 21+ for BungeeCord, Waterfall, and Velocity 3.5.1) and restart.
+2. Create an account from the server console: `/creepercli user add <name> <password>`.
+3. Install the CLI on your computer (Node.js 18+, one runtime dependency: `qrcode-terminal`): `npm install -g creepercli`.
+4. Tunnel port `45678` over SSH or a VPN, run `creepercli login --host 127.0.0.1 --port 45678`, and edit `plugins/CreeperCLI/config.yml` before running `/creepercli reload`.
 
-```
-creepercli repl
-> ls /
-> cat server.properties
-> cd plugins
-> exec list
-> stats
-> exit
-```
+### Useful Links
+For the latest jars and quick updates, head to [demonz.org](https://demonz.org).
 
-The REPL saves your command history in `~/.creepercli/history`, remembers your current directory between commands, and supports tab completion for paths and command names.
+Full setup guides, security notes, protocol specs, and troubleshooting steps live on the [wiki](https://demonz-development.github.io/creepercli/). Check [Troubleshooting](https://demonz-development.github.io/creepercli/troubleshooting/) for Waterfall `cmd_list` module setup.
 
-### Server-side commands
+Support is available on [Discord](https://discord.com/invite/zCkE44hsBR). If a setting is unclear or you need setup help, ask there first.
 
-| Command | What it does |
-|---|---|
-| `/creepercli user add <name> <password>` | Create a user |
-| `/creepercli user remove <name>` | Delete a user |
-| `/creepercli user list` | List users |
-| `/creepercli status` | Plugin status, banned IPs |
-| `/creepercli reload` | Reload config |
-| `/creepercli update` | Check for updates |
+If you find a bug, [open an issue on GitHub](https://github.com/DemonZ-Development/creepercli/issues).
 
-### Workflows
-
-To edit a server config, run `creepercli edit plugins/WorldGuard/config.yml`.
-
-The file opens in your configured editor. Make your changes, save, and close the editor. CreeperCLI uploads the updated file and reports how many lines changed. It holds an edit lock while you work.
-
-To save a copy of a server file on your computer, run `creepercli cpull server.properties ./server.properties.backup`.
-
-To upload a local file, run `creepercli cpush ./config.yml plugins/WorldGuard/config.yml`.
-
-To sync a server folder with a local folder, run `creepercli csync plugins/WorldGuard ./config-templates`. Sync works in both directions and asks before transferring files. Add `--yes` to skip those prompts.
-
-To watch warnings and errors while saving them locally, run `creepercli log --grep 'ERROR|WARN' | tee console.log`.
-
-
-### Multi-server
-
-The CLI stores one session per host:port in `~/.creepercli/creds`, so you can hold sessions to several servers at once:
-
-```
-creepercli login --host 127.0.0.1 --port 45678
-creepercli login --host 127.0.0.1 --port 45679
-creepercli --port 45679 exec list
-```
-
-### Common errors
-
-| Code | What it means |
-|---|---|
-| `E_AUTH_FAILED` | Wrong username or password. The server won't say which. |
-| `E_TOTP_REQUIRED` | Account has 2FA on. Pass a TOTP code with the login. |
-| `E_BANNED` | IP banned by fail2ban. Wait it out or use a different IP. |
-| `E_RATE_LIMITED` | Too many commands. Slow down or raise `limits.commands-per-second`. |
-| `E_ALLOWLIST_DENIED` | That console command isn't in `exec.allowlist`. Add it and `/creepercli reload`. |
-| `E_PATH_ESCAPE` | Tried to read or write outside the sandbox. Symlink and `..` escapes get rejected. |
-| `E_LOCKED` | Someone else is editing that file. Wait, or run `unlock`. |
-| `E_CHECKSUM_MISMATCH` | Transfer failed verification. The partial file is removed; retry. |
-
-## Security
-
-The TCP port is like a door into your server for the CLI, so it stays locked down. Passwords are bcrypt-hashed, 2FA is optional but available, sessions expire after 15 idle minutes, and they stay bound to the IP that started them. The plugin throttles failed logins and bans IPs that keep failing. File access is jailed to the server folder, so `..` and symlink tricks can't escape it. Every action lands in an append-only audit log.
-
-By default, it listens on `0.0.0.0:45678`. If you have SSH access to the machine, set `network.host` to `127.0.0.1` and connect through an SSH tunnel:
-
-```
-ssh -N -L 45678:127.0.0.1:45678 user@server
-```
-
-Run the server as a non-root OS user. CreeperCLI is a full admin channel: file access and console are included.
-
-### Settings
-
-Everything lives in `plugins/CreeperCLI/config.yml`. When you update the plugin, missing keys get added on their own, so your config survives upgrades. The ones people touch most:
-
-| Key | What it controls | Default |
-|---|---|---|
-| `network.host` | Bind address | `0.0.0.0` |
-| `network.port` | TCP port | `45678` |
-| `auth.session-timeout-minutes` | Idle session expiry | `15` |
-| `sandbox.server-root` | Folder the sandbox jails in | `.` |
-| `exec.allowlist` | Console commands the CLI can run | `list`, `whitelist *`, `say *`, `restart` |
-| `limits.commands-per-second` | Per-session rate limit | `30` |
-
-CreeperCLI gives you remote admin access to a Minecraft server. You're responsible for how you use it; the creator isn't liable for misuse. If you need help setting it up or troubleshooting, ask in our Discord server.
+CreeperCLI grants privileged remote access to your Minecraft server; use it only on servers you own or administer.
