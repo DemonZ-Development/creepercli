@@ -5,12 +5,10 @@ package dev.demonzdevelopment.creepercli.platform.bungee;
 import dev.demonzdevelopment.creepercli.CreeperCLIPlugin;
 import dev.demonzdevelopment.creepercli.CreeperError;
 import dev.demonzdevelopment.creepercli.Protocol;
+import dev.demonzdevelopment.creepercli.platform.ConsoleOutput;
 import net.md_5.bungee.api.ProxyServer;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -51,18 +49,8 @@ public final class BungeeConsoleBridge implements dev.demonzdevelopment.creeperc
                 return;
             }
             long elapsed = (System.nanoTime() - start) / 1_000_000;
-            List<String> all = new ArrayList<>(core.logs().since(mark));
-            if (fileOffset >= 0) {
-                try (RandomAccessFile raf = new RandomAccessFile(logFile, "r")) {
-                    raf.seek(fileOffset);
-                    String line;
-                    while ((line = raf.readLine()) != null) {
-                        if (!line.isBlank()) all.add(line);
-                    }
-                } catch (IOException e) {
-                    core.getLogger().warning("exec log capture failed: " + e.getMessage());
-                }
-            }
+            List<String> logFileLines = ConsoleOutput.readNewLogLines(logFile, fileOffset, core.getLogger());
+            List<String> all = ConsoleOutput.mergeLines(core.logs().since(mark), logFileLines);
             future.complete(new Result(Boolean.TRUE.equals(ok), all, elapsed));
         }));
         CompletableFuture.delayedExecutor(timeoutSeconds, TimeUnit.SECONDS).execute(() -> {
