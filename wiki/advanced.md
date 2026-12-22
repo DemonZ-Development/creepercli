@@ -32,6 +32,8 @@ creepercli cpull /crash-reports/crash-2026-08-01_12.34.56-server.txt ./crash.txt
 
 Transfers stream in chunks, verify SHA-256 on both ends, clean up partial files on mismatch, cap at 1 GiB per transfer. `--force` overwrites.
 
+Uploads and downloads resume on their own. If the socket drops, a chunk times out, or the session expires mid-transfer, the CLI reconnects, re-authenticates, and asks the server how many bytes it already has before continuing. Partial upload ids are saved locally in `~/.creepercli/transfers.json`, so re-running `cpush` (or passing `--resume [id]`) continues from the server offset instead of starting over. In a terminal, an expired session prompts for your username and password again; in scripts, log in first with `creepercli login`. Run `creepercli transfers` to see in-flight transfers on the server; they stay resumable for 60 idle minutes by default (`limits.transfer-idle-timeout-minutes`). Logging out or revoking an account aborts its transfers.
+
 ## Two-way sync with `csync`
 
 ```bash
@@ -68,7 +70,12 @@ creepercli say Maintenance in 10 minutes!
 
 ```bash
 # daily check
-creepercli stats && creepercli tps
+creepercli stats && creepercli tps && creepercli disk && creepercli players
+
+# verify a deployment and compare configs
+creepercli sha256 /plugins/CreeperCLI.jar
+creepercli diff /server.properties /backups/server.properties.bak
+creepercli du /world
 
 # watch the console for errors
 creepercli log --grep 'ERROR|WARN'
@@ -96,7 +103,7 @@ printf 'test\ntest12345\n' | creepercli ls / --host 127.0.0.1 --port 45678  # cr
 printf 'ls /\nstats\nexit\n' | creepercli repl                             # piped REPL
 ```
 
-`--yes` silences `csync` prompts; `--host` / `--port` override the saved endpoint per run.
+`--yes` silences `csync` prompts; `--host` / `--port` override the saved endpoint per run; `--theme`, `--ascii`, and `--no-color` style terminal output; `CREEPERCLI_NO_UPDATE_CHECK=1` skips the DemonZ update check.
 
 One-shot invocations count as login plus command against the session rate limit (default 30/s). For heavy loops, raise `limits.commands-per-second` and `/creepercli reload`.
 
@@ -114,4 +121,8 @@ creepercli --port 45679 say Restarting in 5 minutes!
 
 - History survives sessions in `~/.creepercli/history`; arrow keys search it.
 - cwd persists server-side per session token. `cd` sticks until logout or expiry.
-- `help` lists commands; `exit` / `quit` leave.
+- Tab completes commands, flags, subcommands, and theme names; typos get a "Did you mean?" suggestion.
+- `help` lists commands; `help <command>` shows usage, options, and examples.
+- `theme <name>` switches between `creeper`, `nether`, `end`, and `mono`; `--ascii` uses plain glyphs.
+- `doctor` checks connectivity, protocol, session, stats, and TPS in one pass.
+- `exit` / `quit` / `q` leave.
