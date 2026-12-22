@@ -17,6 +17,11 @@ function saveCreds(cfg, res) {
   config.save({ host: cfg.host, port: cfg.port });
 }
 
+function rememberToken(ctx, res) {
+  ctx.sessionToken = res.token;
+  saveCreds(ctx.cfg, res);
+}
+
 async function doLogin(ctx) {
   const user = await question('Username: ');
   const pass = await readSecret('Password: ');
@@ -31,7 +36,7 @@ async function doLogin(ctx) {
       throw err;
     }
   }
-  saveCreds(ctx.cfg, res);
+  rememberToken(ctx, res);
   ctx.username = res.username;
   ctx.cwd = '/';
   console.log(`Authenticated as ${res.username}. Session valid for ${res.expiresInMinutes} minutes.`);
@@ -46,6 +51,7 @@ async function logout(ctx) {
   const creds = session.load(ctx.cfg.host, ctx.cfg.port);
   await ctx.client.request('auth.logout', { token: creds ? creds.token : null }).catch(() => {});
   session.clear();
+  ctx.sessionToken = null;
   ctx.username = null;
   console.log('Logged out. Local credentials cleared.');
 }
@@ -91,4 +97,4 @@ async function totp(ctx, args) {
   }
 }
 
-module.exports = { login, logout, whoami, ping, passwd, totp, doLogin };
+module.exports = { login, logout, whoami, ping, passwd, totp, doLogin, rememberToken };
