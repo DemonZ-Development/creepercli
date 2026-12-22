@@ -2,7 +2,7 @@
 
 'use strict';
 
-const { formatLs, formatTree, humanSize, formatInfo } = require('../formatters');
+const { formatLs, formatTree, humanSize, formatInfo, formatHash, formatDu, formatDiff } = require('../formatters');
 const { editFile } = require('../editor');
 
 async function pwd(ctx) {
@@ -130,9 +130,28 @@ async function info(ctx, args) {
   console.log(formatInfo(res));
 }
 
+async function hash(ctx, args) {
+  if (!args[0]) throw new Error('Usage: sha256 <path>');
+  const res = await ctx.client.request('fs.hash', { path: args[0] });
+  console.log(formatHash(res));
+}
+
+async function du(ctx, args) {
+  const path = args.find((a) => !a.startsWith('-')) || '.';
+  const res = await ctx.client.request('fs.du', { path });
+  console.log(formatDu(res));
+}
+
+async function diff(ctx, args) {
+  const rest = args.filter((a) => !a.startsWith('-'));
+  if (rest.length < 2) throw new Error('Usage: diff <a> <b>');
+  const res = await ctx.client.request('fs.diff', { a: rest[0], b: rest[1] });
+  console.log(formatDiff(res));
+}
+
 async function edit(ctx, args) {
   if (!args[0]) throw new Error('Usage: edit <path>');
   return editFile(ctx, args[0]);
 }
 
-module.exports = { pwd, ls, cd, tree, cat, head, tail, wc, touch, mkdir, rm, cp, mv, info, edit };
+module.exports = { pwd, ls, cd, tree, cat, head, tail, wc, touch, mkdir, rm, cp, mv, info, hash, du, diff, edit };
