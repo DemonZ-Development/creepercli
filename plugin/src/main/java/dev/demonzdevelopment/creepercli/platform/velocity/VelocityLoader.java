@@ -21,7 +21,7 @@ import java.nio.file.Path;
 @Plugin(
         id = "creepercli",
         name = "CreeperCLI",
-        version = "1.1.0",
+        version = "1.3.0",
         description = "Remote administration TCP plugin with a hardened file sandbox",
         url = "https://github.com/DemonZ-Development/creepercli",
         authors = {"DemonZDevelopment"}
