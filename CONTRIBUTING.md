@@ -10,14 +10,14 @@ CreeperCLI is a security tool. For vulnerabilities (path escapes, auth bypass, r
 
 ## Development setup
 
-- Plugin: JDK 21 and Maven. Run `mvn -B clean verify` in `plugin/`.
+- Plugin: JDK 25 and Maven. Run `mvn -B clean verify` in `plugin/`.
 - CLI: Node.js 18+. Run `npm ci`, `npm test`, and `npm pack --dry-run` in `cli/`.
 
 ## Pull requests
 
 1. Fork the repo and create a branch (`fix/...`, `feature/...`).
 2. One concern per PR.
-3. The plugin targets Java 21 and the Paper 1.21+ API. No new runtime dependencies unless strictly needed, and shade and relocate them if you add one.
+3. The plugin compiles with JDK 25 (emitting Java 21 bytecode) and targets the Minecraft 26.x Paper API (`api-version: '26.1'`), Velocity 4.4.1, and BungeeCord/Waterfall. No new runtime dependencies unless strictly needed, and shade and relocate them if you add one.
 4. The CLI stays dependency-light: `qrcode-terminal` is the only runtime dependency.
 5. Run the release checks before opening the PR (`mvn -B clean verify`, `npm ci`, `npm test`, and `npm pack --dry-run`).
 6. Update `wiki/cli-commands.md` and `CHANGELOG.md` when commands or the protocol change.
