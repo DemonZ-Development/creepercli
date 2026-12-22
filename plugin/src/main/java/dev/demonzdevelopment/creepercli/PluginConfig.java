@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class PluginConfig {
-    public static final int CURRENT_CONFIG_VERSION = 2;
+    public static final int CURRENT_CONFIG_VERSION = 3;
 
     private final CreeperCLIPlugin plugin;
     private final Path file;
@@ -111,6 +111,9 @@ public final class PluginConfig {
             if (!contains("monitor.debug-log")) set("monitor.debug-log", false);
             if (!contains("sandbox.server-root")) set("sandbox.server-root", "");
             if (!contains("network.handshake-timeout-seconds")) set("network.handshake-timeout-seconds", 30);
+            if (!contains("limits.transfer-idle-timeout-minutes")) set("limits.transfer-idle-timeout-minutes", 60);
+            if (!contains("update.source")) set("update.source", "auto");
+            if (!contains("update.channel")) set("update.channel", "stable");
             save();
             if (plugin != null) plugin.getLogger().info("Configuration auto-migrated to version " + CURRENT_CONFIG_VERSION);
         }
@@ -263,6 +266,27 @@ public final class PluginConfig {
 
     public long maxTransferBytes() {
         return getLong("limits.max-transfer-bytes", 1024L * 1024 * 1024);
+    }
+
+    public int transferIdleTimeoutMillis() {
+        int minutes = Math.max(1, getInt("limits.transfer-idle-timeout-minutes", 60));
+        return (int) Math.min(Integer.MAX_VALUE, minutes * 60_000L);
+    }
+
+    public String updateSource() {
+        String raw = getString("update.source", "auto").trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (raw) {
+            case "demonz", "modrinth", "auto" -> raw;
+            default -> "auto";
+        };
+    }
+
+    public String updateChannel() {
+        String raw = getString("update.channel", "stable").trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (raw) {
+            case "stable", "release", "rc", "beta", "alpha" -> raw.equals("release") ? "stable" : raw;
+            default -> "stable";
+        };
     }
 
     public int logBufferLines() {
