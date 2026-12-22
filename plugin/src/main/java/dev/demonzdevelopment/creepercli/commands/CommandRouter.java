@@ -21,6 +21,7 @@ public final class CommandRouter {
     private final TransferCommands transferCommands;
     private final ExecCommands execCommands;
     private final MonitorCommands monitorCommands;
+    private final PlayerCommands playerCommands;
     private final AuthCommands authCommands;
 
     public CommandRouter(CreeperCLIPlugin plugin) {
@@ -31,6 +32,7 @@ public final class CommandRouter {
         this.transferCommands = new TransferCommands(plugin);
         this.execCommands = new ExecCommands(plugin);
         this.monitorCommands = new MonitorCommands(plugin);
+        this.playerCommands = new PlayerCommands(plugin);
         this.authCommands = new AuthCommands(plugin);
     }
 
@@ -72,10 +74,12 @@ public final class CommandRouter {
                     Session target = plugin.sessions().getValid(token, conn.remoteIp());
                     if (target != null) {
                         plugin.sessions().invalidate(target.token);
+                        plugin.transfers().abortByToken(target.token);
                         plugin.audit().log(target.ip, target.username, "auth.logout", "token");
                     }
                 } else if (s != null) {
                     plugin.sessions().invalidate(s.token);
+                    plugin.transfers().abortByToken(s.token);
                     plugin.audit().log(s.ip, s.username, "auth.logout", "-");
                 }
                 conn.setSession(null);
@@ -89,13 +93,17 @@ public final class CommandRouter {
                     throw new CreeperError(Protocol.ERR_SESSION_EXPIRED, "Session expired, please login again");
                 }
                 conn.setSession(valid);
-                if (!valid.limiter.tryAcquire()) {
+                boolean bypassBulkLimit = isBulkTransferAction(action)
+                        && plugin.transfers().isActiveOwnedTransfer(conn, Json.opt(params, "transferId", null));
+                if (!bypassBulkLimit && !valid.limiter.tryAcquire()) {
                     throw new CreeperError(Protocol.ERR_RATE_LIMITED, "Command rate limit exceeded");
                 }
                 if (plugin.cfg() != null && plugin.cfg().debugLog()) {
                     plugin.getLogger().info("[DEBUG] Dispatching RPC action '" + action + "' from IP " + valid.ip + " (user: " + valid.username + ")");
                 }
-                plugin.audit().log(valid.ip, valid.username, action, redactParams(action, params).toString());
+                if (!bypassBulkLimit) {
+                    plugin.audit().log(valid.ip, valid.username, action, redactParams(action, params).toString());
+                }
                 return dispatch(action, params, conn);
             }
         }
@@ -124,6 +132,9 @@ public final class CommandRouter {
                 case Protocol.ACTION_FS_CP -> done(fsCommands.cp(conn, params));
                 case Protocol.ACTION_FS_MV -> done(fsCommands.mv(conn, params));
                 case Protocol.ACTION_FS_INFO -> done(fsCommands.info(conn, params));
+                case Protocol.ACTION_FS_HASH -> done(fsCommands.hash(conn, params));
+                case Protocol.ACTION_FS_DU -> done(fsCommands.du(conn, params));
+                case Protocol.ACTION_FS_DIFF -> done(fsCommands.diff(conn, params));
 
                 case Protocol.ACTION_FS_EDIT_LOCK -> done(editCommands.lock(conn, params));
                 case Protocol.ACTION_FS_EDIT_PUSH -> done(editCommands.push(conn, params));
@@ -140,14 +151,18 @@ public final class CommandRouter {
                 case Protocol.ACTION_XFER_PULL_FINISH -> done(transferCommands.pullFinish(conn, params));
                 case Protocol.ACTION_XFER_ABORT -> done(transferCommands.abort(conn, params));
                 case Protocol.ACTION_XFER_LIST -> done(transferCommands.list(conn, params));
+                case Protocol.ACTION_XFER_ACTIVE -> done(transferCommands.active(conn));
 
                 case Protocol.ACTION_EXEC_RUN -> execCommands.run(conn, params);
 
                 case Protocol.ACTION_MONITOR_STATS -> done(monitorCommands.stats(conn));
                 case Protocol.ACTION_MONITOR_TPS -> done(monitorCommands.tps(conn));
                 case Protocol.ACTION_MONITOR_TOP -> done(monitorCommands.top(conn));
+                case Protocol.ACTION_MONITOR_DISK -> done(monitorCommands.disk(conn, params));
                 case Protocol.ACTION_MONITOR_LOG_START -> done(monitorCommands.logStart(conn, params));
                 case Protocol.ACTION_MONITOR_LOG_STOP -> done(monitorCommands.logStop(conn));
+
+                case Protocol.ACTION_SERVER_PLAYERS -> done(playerCommands.players(conn));
 
                 default -> {
                     ActionHandler customHandler = plugin.actionRegistry().getHandler(action);
@@ -175,6 +190,11 @@ public final class CommandRouter {
 
     private static CompletableFuture<JsonObject> done(JsonObject data) {
         return CompletableFuture.completedFuture(data);
+    }
+
+    static boolean isBulkTransferAction(String action) {
+        return Protocol.ACTION_XFER_PUSH_CHUNK.equals(action)
+                || Protocol.ACTION_XFER_PULL_CHUNK.equals(action);
     }
 
     private static final java.util.Set<String> SENSITIVE_KEYS = java.util.Set.of(
