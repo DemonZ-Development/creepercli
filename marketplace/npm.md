@@ -1,7 +1,7 @@
 # npm Listing
 
 - Package: `creepercli`
-- Status: `v1.1.1` live on npm; repo ready for `v1.3.0` (manual publish pending)
+- Status: `v1.3.0` live on npm (published 2026-12-22)
 - Requires: Node.js 18+, CreeperCLI plugin on the Minecraft server or proxy
 - Runtime dependencies: `qrcode-terminal` (`^0.12.0`)
 - License: Apache-2.0
