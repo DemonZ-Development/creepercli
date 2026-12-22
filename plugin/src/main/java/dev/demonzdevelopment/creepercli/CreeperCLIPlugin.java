@@ -145,16 +145,14 @@ public final class CreeperCLIPlugin {
     public void onConnectionClosed(ClientConnection conn) {
         if (server != null) server.remove(conn);
         String token = conn.session() == null ? null : conn.session().token;
-        if (token != null) {
-            locks.releaseByToken(token);
-            transfers.abortByToken(token);
-        }
+        if (token != null) locks.releaseByToken(token);
         logs.unsubscribe(conn);
     }
 
     public int revokeUserSessions(String username, String exceptToken) {
         int revoked = sessions.invalidateUserExcept(username, exceptToken);
         if (server != null) server.disconnectUserExcept(username, exceptToken);
+        if (transfers != null) transfers.abortByUsernameExcept(username, exceptToken);
         return revoked;
     }
 
