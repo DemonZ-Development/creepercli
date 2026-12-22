@@ -1,24 +1,22 @@
-# npm listing
+# npm Listing
 
-- URL: https://www.npmjs.com/package/creepercli
-- Status: Live, v1.0.0, published 2026-08-04
-- Requires: Node.js 18+, the CreeperCLI plugin on the server
+- Package: `creepercli`
+- Status: `v1.1.1` live on npm; repo ready for `v1.3.0` (manual publish pending)
+- Requires: Node.js 18+, CreeperCLI plugin on the Minecraft server or proxy
+- Runtime dependencies: `qrcode-terminal` (`^0.12.0`)
+- License: Apache-2.0
 
-## What is already live
+## Package Readme
 
-The package ships the CLI with one runtime dependency (`qrcode-terminal`), the npm readme, and the Apache 2.0 license. The readme in `cli/README.md` is the npm-facing page; keep it in sync and re-publish when it changes.
+`cli/README.md` ships inside the npm tarball and serves as the package overview page. Keep it aligned with the current CLI command set, `127.0.0.1:45678` SSH-tunnel security note, `demonz.org` jar update link, and plugin compatibility matrix.
 
-## Refresh checklist (per release)
+## Release Checklist
 
-1. Bump `version` in `cli/package.json` and run `npm install --package-lock-only` to sync the lockfile.
-2. Rebuild the readme from `cli/README.md` (it is copied into the tarball).
-3. Publish: `npm publish` (the workflow on `v*` tags does this automatically).
-4. Verify the tarball: `npm pack` and check it contains `bin/creepercli.js`, `src/`, `README.md`, and `LICENSE`.
+1. Confirm `cli/package.json` and `cli/package-lock.json` both match the release version (`1.3.0`).
+2. Confirm `cli/README.md` reflects the shipped flags (`--resume [id]`, `--ascii`, `--theme`, `--no-color`, `--no-banner`).
+3. Run `npm ci`, `npm test`, and `npm pack --dry-run` inside `cli/`; verify the tarball contains `bin/creepercli.js`, `src/`, `README.md`, and `LICENSE`.
+4. Tag `v1.3.0` (the publish workflow runs `npm publish`) or publish manually after checking registry auth.
 
-## Description used on npm
+## Security & Scope Note
 
-The npm readme (see `cli/README.md`) covers: install, login, the REPL, the command table, security notes, and the plugin requirement. It includes the security note about the default `127.0.0.1` bind.
-
-## Disclaimer
-
-CreeperCLI grants remote, privileged control of a Minecraft server. The creator is not responsible for how you use this tool. Install it only on servers you own or are authorized to administer, secure the port as described, and stay within your hosting provider's terms of service. A version of this disclaimer is included in the readme and on every marketplace listing.
+CreeperCLI connects over unencrypted TCP bound to `127.0.0.1:45678` by default. Recommend SSH tunneling or VPN access, optional TOTP 2FA (`creepercli totp setup`), and non-root server accounts. Use it only on servers you own or administer.
