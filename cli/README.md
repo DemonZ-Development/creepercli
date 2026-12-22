@@ -1,3 +1,5 @@
+[![CreeperCLI](https://raw.githubusercontent.com/DemonZ-Development/creepercli/main/assets/banner.webp)](https://demonz.org)
+
 # CreeperCLI
 
 > Remote administration CLI for Paper/Spigot servers and BungeeCord/Waterfall or Velocity proxies.
@@ -90,6 +92,7 @@ The full threat model lives in the docs: [demonz-development.github.io/creepercl
 
 ## Links
 
+- Latest jars and updates: [demonz.org](https://demonz.org)
 - GitHub: [DemonZ-Development/creepercli](https://github.com/DemonZ-Development/creepercli)
 - Modrinth: [modrinth.com/project/creepercli](https://modrinth.com/project/creepercli)
 - Discord: [discord.com/invite/zCkE44hsBR](https://discord.com/invite/zCkE44hsBR)
@@ -97,3 +100,11 @@ The full threat model lives in the docs: [demonz-development.github.io/creepercl
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
+
+---
+
+## Sponsored By
+
+[![Nexeu Hosting](https://whodoesntloveavatars.s3.fra.databucket.eu/assets/promo.png)](https://nexeu.zip)
+
+Server hosting for this project is sponsored by [Nexeu Hosting](https://nexeu.zip).
