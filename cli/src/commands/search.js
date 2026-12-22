@@ -3,6 +3,7 @@
 'use strict';
 
 const { formatMatches } = require('../formatters');
+const { paint } = require('../theme');
 
 async function grep(ctx, args) {
   const opts = {
@@ -30,7 +31,7 @@ async function grep(ctx, args) {
     console.log('No matches');
     return;
   }
-  console.log(formatMatches(res.matches));
+  console.log(formatMatches(res.matches, { pattern, caseInsensitive: opts.caseInsensitive }));
   if (res.truncated) console.error(`(truncated at ${res.matches.length} matches)`);
 }
 
@@ -49,7 +50,7 @@ async function find(ctx, args) {
     console.log('No matches');
     return;
   }
-  console.log(res.results.join('\n'));
+  console.log(res.results.map((entry) => paint('path', entry)).join('\n'));
   if (res.truncated) console.error('(truncated)');
 }
 
