@@ -163,6 +163,52 @@ class CommandRouterTest {
     }
 
     @Test
+    void bulkTransferChunksSkipRateLimitAndAudit() throws Exception {
+        RateLimiter limiter = mock(RateLimiter.class);
+        when(limiter.tryAcquire()).thenReturn(false);
+        Session bulkSession = new Session("bulk_token", "admin", "127.0.0.1", limiter);
+        when(conn.session()).thenReturn(bulkSession);
+        when(sessionManager.getValid("bulk_token", "127.0.0.1")).thenReturn(bulkSession);
+        when(transferManager.isActiveOwnedTransfer(conn, "active-id")).thenReturn(true);
+        when(transferManager.pushChunk(eq(conn), any(JsonObject.class))).thenReturn(new JsonObject());
+
+        JsonObject params = new JsonObject();
+        params.addProperty("transferId", "active-id");
+        JsonObject res = router.route(conn, Protocol.ACTION_XFER_PUSH_CHUNK, params).get();
+
+        assertNotNull(res);
+        verify(limiter, never()).tryAcquire();
+        verify(auditLogger, never()).log(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void unknownTransferChunkStillHitsRateLimit() {
+        RateLimiter limiter = mock(RateLimiter.class);
+        when(limiter.tryAcquire()).thenReturn(false);
+        Session bulkSession = new Session("bulk_token", "admin", "127.0.0.1", limiter);
+        when(conn.session()).thenReturn(bulkSession);
+        when(sessionManager.getValid("bulk_token", "127.0.0.1")).thenReturn(bulkSession);
+        when(transferManager.isActiveOwnedTransfer(conn, "bogus-id")).thenReturn(false);
+
+        JsonObject params = new JsonObject();
+        params.addProperty("transferId", "bogus-id");
+        CreeperError error = assertThrows(CreeperError.class,
+                () -> router.route(conn, Protocol.ACTION_XFER_PUSH_CHUNK, params));
+        assertEquals(Protocol.ERR_RATE_LIMITED, error.code());
+        verify(limiter).tryAcquire();
+    }
+
+    @Test
+    void logoutAbortsActiveTransfersForToken() throws Exception {
+        when(conn.session()).thenReturn(validSession);
+
+        router.route(conn, Protocol.ACTION_AUTH_LOGOUT, new JsonObject()).get();
+
+        verify(sessionManager).invalidate("valid_token_123");
+        verify(transferManager).abortByToken("valid_token_123");
+    }
+
+    @Test
     void testUnauthenticatedAccessReturnsErrUnauthorized() {
         when(conn.session()).thenReturn(null); 
 
