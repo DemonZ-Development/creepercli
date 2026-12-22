@@ -2,6 +2,86 @@
 
 All notable changes. Follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-22
+
+Codename "Respawn". Targets Minecraft 26.x (including 26.4.1), adds file
+utility and player commands, dual-source plugin updates, and self-healing
+resumable transfers.
+
+### Added
+
+- Minecraft/Paper 26.x support (`api-version: '26.1'`, compiled against
+  `26.4.1.build.76-alpha`), Velocity 4.4.1, and BungeeCord `1.21-R0.4`
+  descriptors. CI builds with JDK 25 and emits Java 21 bytecode; Paper 26.x
+  and Velocity 4.4.1 require Java 25 at runtime.
+- `sha256` / `hash`, `du`, and `diff` file commands (`fs.hash`, `fs.du`,
+  `fs.diff`) with unified diff output and binary detection.
+- `disk [path]` (`monitor.disk`) filesystem usage bar.
+- `players` (`server.players`) lists online players with ping, world or
+  server, and game mode on Paper/Spigot, BungeeCord/Waterfall, and Velocity.
+- `transfers` (`xfer.active`) lists in-flight resumable transfers.
+- Resumable uploads and downloads. Transfer state survives disconnects and
+  session rotation for 60 idle minutes (`limits.transfer-idle-timeout-minutes`);
+  `xfer.push.start` accepts a `transferId` to resume at the server-reported
+  byte offset, and repeated `xfer.push.finish` calls return the recorded
+  result. The CLI persists partial upload ids in
+  `~/.creepercli/transfers.json` and supports `cpush --resume [id]`.
+- The CLI reconnects, re-authenticates with `auth.resume` (or prompts for a
+  fresh login in a terminal), and resumes the transfer after socket loss,
+  session expiry, or a timed-out chunk.
+- Dual-source plugin update checker querying both DemonZ and Modrinth with
+  SemVer 2.0.0 comparison, loader detection, MC version filtering, and
+  configurable `update.source` (`auto`, `demonz`, `modrinth`) and
+  `update.channel`.
+
+### Changed
+
+- Transfer chunk actions skip the per-session command rate limit and audit
+  log only for active transfers owned by the session so large files move at
+  full speed without opening a bypass for bogus transfer ids.
+- Recoverable upload errors preserve partial uploads on the server instead of
+  aborting them so the next `cpush` can resume cleanly.
+- `cpush` resume handshakes and `cpull` chunks retry up to the recovery limit
+  across transient blips; `diff` normalizes CRLF line endings server-side;
+  `disk` reports filesystem type; `theme` list aligns active rows with ANSI
+  colors; diff body lines starting with `+++`/`---` keep add/remove colors.
+- Bukkit `onlinePlayers()` and `maxPlayers()` marshal onto the main thread.
+- CLI update checks use SemVer 2.0.0 comparison, ignore stale `has_update`
+  flags, and stay silent on non-TTY stderr.
+- Disconnecting a client no longer aborts its transfers; explicit logout
+  and account revocation still abort them.
+- Plugin metadata and descriptors report version 1.3.0 across Paper,
+  Spigot, BungeeCord, Waterfall, and Velocity (`config-version: 3`).
+
+## [1.2.0] - 2026-12-20
+
+### Added
+
+- Themed terminal interface with `creeper`, `nether`, `end`, and `mono`
+  palettes, automatic color detection, and `--theme`, `--no-color`,
+  `--color`, `--ascii`, and `--no-banner` flags.
+- Branded banner and interactive welcome card with server, plugin,
+  protocol, account, 2FA, sandbox, and session details.
+- Context-aware tab completion for commands, flags, subcommands, and
+  themes, plus "Did you mean?" suggestions for typos.
+- Categorized `help` output and detailed `help <command>` usage, options,
+  and examples.
+- `doctor` health checks, `theme`, `banner`, `clear` / `cls`, `version`,
+  and `--version` / `-v`.
+- Colored `ls`, `tree`, `grep` matches, log levels, `stats` bars, and a
+  framed `top` dashboard with TPS and process CPU sparklines.
+- Interactive transfer progress bars with byte counts, speed, and ETA.
+- CLI update checks now query the DemonZ release API with platform,
+  architecture, and channel, cached for 24 hours; set
+  `CREEPERCLI_NO_UPDATE_CHECK=1` to opt out.
+
+### Changed
+
+- `top` prints a single framed snapshot when output is not a terminal.
+- Non-interactive output stays plain text with no ANSI escapes.
+- Plugin metadata and descriptors report version 1.2.0 across Paper,
+  Spigot, BungeeCord, Waterfall, and Velocity.
+
 ## [1.1.1] - 2026-10-05
 
 ### Fixed
