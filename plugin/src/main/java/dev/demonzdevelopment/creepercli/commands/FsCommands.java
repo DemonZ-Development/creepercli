@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.demonzdevelopment.creepercli.CreeperCLIPlugin;
 import dev.demonzdevelopment.creepercli.CreeperError;
+import dev.demonzdevelopment.creepercli.Hashes;
 import dev.demonzdevelopment.creepercli.Json;
 import dev.demonzdevelopment.creepercli.Protocol;
 import dev.demonzdevelopment.creepercli.net.ClientConnection;
@@ -15,22 +16,36 @@ import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitResult;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
 public final class FsCommands {
     private static final int MAX_CAT_BYTES = 1024 * 1024;
+    private static final long MAX_DIFF_BYTES = 2L * 1024 * 1024;
+    private static final int MAX_DIFF_LINES = 20_000;
+    private static final int MAX_DU_ENTRIES = 100_000;
+    private static final int DIFF_CONTEXT_LINES = 3;
+
+    private record DiffOp(char type, String text) {
+    }
 
     private final CreeperCLIPlugin plugin;
 
@@ -380,6 +395,156 @@ public final class FsCommands {
         return res;
     }
 
+    public JsonObject hash(ClientConnection conn, JsonObject params) throws CreeperError {
+        String path = Json.opt(params, "path", null);
+        if (path == null) throw new CreeperError(Protocol.ERR_INVALID_PARAMS, "path is required");
+        Path p = conn.resolve(path);
+        requireFile(p);
+        try {
+            JsonObject res = new JsonObject();
+            res.addProperty("path", plugin.sanitizer().toJailPath(p));
+            res.addProperty("size", Files.size(p));
+            res.addProperty("sha256", Hashes.sha256File(p));
+            return res;
+        } catch (IOException e) {
+            throw io(e);
+        }
+    }
+
+    public JsonObject du(ClientConnection conn, JsonObject params) throws CreeperError {
+        String path = Json.opt(params, "path", ".");
+        Path p = conn.resolve(path);
+        if (!Files.exists(p, LinkOption.NOFOLLOW_LINKS)) {
+            throw new CreeperError(Protocol.ERR_NOT_FOUND, "No such file or directory: " + path);
+        }
+        long[] bytes = {0};
+        int[] files = {0};
+        int[] directories = {0};
+        boolean[] truncated = {false};
+        try {
+            if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) {
+                Files.walkFileTree(p, new SimpleFileVisitor<>() {
+                    @Override
+                    public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                        if (!dir.equals(p)) {
+                            directories[0]++;
+                            if (files[0] + directories[0] >= MAX_DU_ENTRIES) {
+                                truncated[0] = true;
+                                return FileVisitResult.TERMINATE;
+                            }
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                        if (attrs.isRegularFile()) {
+                            bytes[0] += attrs.size();
+                            files[0]++;
+                            if (files[0] + directories[0] >= MAX_DU_ENTRIES) {
+                                truncated[0] = true;
+                                return FileVisitResult.TERMINATE;
+                            }
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
+            } else {
+                bytes[0] = sizeOf(p);
+                files[0] = 1;
+            }
+        } catch (IOException e) {
+            throw io(e);
+        }
+        JsonObject res = new JsonObject();
+        res.addProperty("path", plugin.sanitizer().toJailPath(p));
+        res.addProperty("bytes", bytes[0]);
+        res.addProperty("files", files[0]);
+        res.addProperty("directories", directories[0]);
+        res.addProperty("truncated", truncated[0]);
+        return res;
+    }
+
+    public JsonObject diff(ClientConnection conn, JsonObject params) throws CreeperError {
+        String aPath = Json.opt(params, "a", null);
+        String bPath = Json.opt(params, "b", null);
+        if (aPath == null || bPath == null) {
+            throw new CreeperError(Protocol.ERR_INVALID_PARAMS, "a and b are required");
+        }
+        Path a = conn.resolve(aPath);
+        Path b = conn.resolve(bPath);
+        requireFile(a);
+        requireFile(b);
+        byte[] aBytes;
+        byte[] bBytes;
+        try {
+            long aSize = Files.size(a);
+            long bSize = Files.size(b);
+            if (aSize > MAX_DIFF_BYTES || bSize > MAX_DIFF_BYTES) {
+                throw new CreeperError(Protocol.ERR_PAYLOAD_TOO_LARGE,
+                        "Files are too large to diff (max " + MAX_DIFF_BYTES + " bytes each)");
+            }
+            aBytes = Files.readAllBytes(a);
+            bBytes = Files.readAllBytes(b);
+        } catch (IOException e) {
+            throw io(e);
+        }
+        boolean identical = Arrays.equals(aBytes, bBytes);
+        JsonObject res = new JsonObject();
+        res.addProperty("a", plugin.sanitizer().toJailPath(a));
+        res.addProperty("b", plugin.sanitizer().toJailPath(b));
+        res.addProperty("aSize", aBytes.length);
+        res.addProperty("bSize", bBytes.length);
+        res.addProperty("identical", identical);
+        if (identical) {
+            res.addProperty("binary", false);
+            res.addProperty("added", 0);
+            res.addProperty("removed", 0);
+            res.addProperty("diff", "");
+            return res;
+        }
+        String aText = decodeUtf8(aBytes);
+        String bText = decodeUtf8(bBytes);
+        if (aText == null || bText == null) {
+            res.addProperty("binary", true);
+            res.addProperty("added", 0);
+            res.addProperty("removed", 0);
+            res.addProperty("diff", "");
+            return res;
+        }
+        String[] aLines = aText.replace("\r\n", "\n").split("\n", -1);
+        String[] bLines = bText.replace("\r\n", "\n").split("\n", -1);
+        if (aLines.length > MAX_DIFF_LINES || bLines.length > MAX_DIFF_LINES) {
+            throw new CreeperError(Protocol.ERR_PAYLOAD_TOO_LARGE,
+                    "Files have too many lines to diff (max " + MAX_DIFF_LINES + ")");
+        }
+        List<DiffOp> ops = buildDiffOps(aLines, bLines);
+        int added = 0;
+        int removed = 0;
+        List<Integer> changed = new ArrayList<>();
+        for (int i = 0; i < ops.size(); i++) {
+            char type = ops.get(i).type();
+            if (type == '+') {
+                added++;
+                changed.add(i);
+            } else if (type == '-') {
+                removed++;
+                changed.add(i);
+            }
+        }
+        res.addProperty("binary", false);
+        res.addProperty("added", added);
+        res.addProperty("removed", removed);
+        res.addProperty("diff", renderUnified(plugin.sanitizer().toJailPath(a),
+                plugin.sanitizer().toJailPath(b), ops, changed));
+        return res;
+    }
+
     public JsonObject info(ClientConnection conn, JsonObject params) throws CreeperError {
         String path = Json.opt(params, "path", null);
         if (path == null) throw new CreeperError(Protocol.ERR_INVALID_PARAMS, "path is required");
@@ -390,6 +555,115 @@ public final class FsCommands {
         JsonObject res = entry(p, p.getFileName().toString(), true);
         res.addProperty("path", plugin.sanitizer().toJailPath(p));
         return res;
+    }
+
+    private static String decodeUtf8(byte[] bytes) {
+        for (byte b : bytes) {
+            if (b == 0) return null;
+        }
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            return null;
+        }
+    }
+
+    private static List<DiffOp> buildDiffOps(String[] aLines, String[] bLines) {
+        int n = aLines.length;
+        int m = bLines.length;
+        int prefix = 0;
+        while (prefix < n && prefix < m && aLines[prefix].equals(bLines[prefix])) prefix++;
+        int suffix = 0;
+        while (suffix < n - prefix && suffix < m - prefix
+                && aLines[n - 1 - suffix].equals(bLines[m - 1 - suffix])) suffix++;
+        List<DiffOp> ops = new ArrayList<>(n + m);
+        for (int i = 0; i < prefix; i++) ops.add(new DiffOp(' ', aLines[i]));
+        int aStart = prefix;
+        int aEnd = n - suffix;
+        int bStart = prefix;
+        int bEnd = m - suffix;
+        int an = aEnd - aStart;
+        int bn = bEnd - bStart;
+        if (an == 0 || bn == 0 || (long) an * bn > 2_000_000L) {
+            for (int i = aStart; i < aEnd; i++) ops.add(new DiffOp('-', aLines[i]));
+            for (int j = bStart; j < bEnd; j++) ops.add(new DiffOp('+', bLines[j]));
+        } else {
+            int[][] lcs = new int[an + 1][bn + 1];
+            for (int i = an - 1; i >= 0; i--) {
+                for (int j = bn - 1; j >= 0; j--) {
+                    if (aLines[aStart + i].equals(bLines[bStart + j])) {
+                        lcs[i][j] = lcs[i + 1][j + 1] + 1;
+                    } else {
+                        lcs[i][j] = Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+                    }
+                }
+            }
+            int i = 0;
+            int j = 0;
+            while (i < an || j < bn) {
+                if (i < an && j < bn && aLines[aStart + i].equals(bLines[bStart + j])) {
+                    ops.add(new DiffOp(' ', aLines[aStart + i]));
+                    i++;
+                    j++;
+                } else if (j < bn && (i == an || lcs[i][j + 1] >= lcs[i + 1][j])) {
+                    ops.add(new DiffOp('+', bLines[bStart + j]));
+                    j++;
+                } else {
+                    ops.add(new DiffOp('-', aLines[aStart + i]));
+                    i++;
+                }
+            }
+        }
+        for (int i = 0; i < suffix; i++) ops.add(new DiffOp(' ', aLines[aEnd + i]));
+        return ops;
+    }
+
+    private static String renderUnified(String aLabel, String bLabel, List<DiffOp> ops, List<Integer> changed) {
+        List<String> out = new ArrayList<>();
+        out.add("--- " + aLabel);
+        out.add("+++ " + bLabel);
+        if (changed.isEmpty()) return String.join("\n", out);
+        int[] oldPos = new int[ops.size() + 1];
+        int[] newPos = new int[ops.size() + 1];
+        for (int i = 0; i < ops.size(); i++) {
+            char type = ops.get(i).type();
+            oldPos[i + 1] = oldPos[i] + (type == '+' ? 0 : 1);
+            newPos[i + 1] = newPos[i] + (type == '-' ? 0 : 1);
+        }
+        List<int[]> ranges = new ArrayList<>();
+        int start = Math.max(0, changed.get(0) - DIFF_CONTEXT_LINES);
+        int end = Math.min(ops.size(), changed.get(0) + DIFF_CONTEXT_LINES + 1);
+        for (int k = 1; k < changed.size(); k++) {
+            int idx = changed.get(k);
+            int nextStart = Math.max(0, idx - DIFF_CONTEXT_LINES);
+            int nextEnd = Math.min(ops.size(), idx + DIFF_CONTEXT_LINES + 1);
+            if (nextStart <= end) {
+                end = Math.max(end, nextEnd);
+            } else {
+                ranges.add(new int[]{start, end});
+                start = nextStart;
+                end = nextEnd;
+            }
+        }
+        ranges.add(new int[]{start, end});
+        for (int[] range : ranges) {
+            int from = range[0];
+            int to = range[1];
+            int oldCount = oldPos[to] - oldPos[from];
+            int newCount = newPos[to] - newPos[from];
+            int oldStart = oldCount == 0 ? oldPos[from] : oldPos[from] + 1;
+            int newStart = newCount == 0 ? newPos[from] : newPos[from] + 1;
+            out.add("@@ -" + oldStart + "," + oldCount + " +" + newStart + "," + newCount + " @@");
+            for (int i = from; i < to; i++) {
+                DiffOp op = ops.get(i);
+                out.add(op.type() + op.text());
+            }
+        }
+        return String.join("\n", out);
     }
 
     private JsonObject entry(Path p, String name, boolean longFormat) {
