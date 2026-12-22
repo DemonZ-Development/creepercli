@@ -1,3 +1,5 @@
+[![CreeperCLI](https://raw.githubusercontent.com/DemonZ-Development/creepercli/main/assets/banner.webp)](https://demonz.org)
+
 # CreeperCLI
 
 Manage Paper/Spigot servers and BungeeCord/Waterfall or Velocity proxies from the terminal.
@@ -6,7 +8,7 @@ CreeperCLI is a remote administration tool in two parts:
 
 | Component | Location | What it does |
 |---|---|---|
-| **Plugin** (Java 21, Paper/Spigot 1.21+, BungeeCord/Waterfall, Velocity) | `plugin/` | Runs inside the server or proxy. Owns authentication, the file sandbox, allowlisted console commands, monitoring, and live log streaming over a small TCP protocol. |
+| **Plugin** (Java 21 bytecode, Paper/Purpur/Spigot 26.x, Velocity 4.4.1, BungeeCord/Waterfall) | `plugin/` | Runs inside the server or proxy. Owns authentication, the file sandbox, allowlisted console commands, monitoring, and live log streaming over a small TCP protocol. Built with JDK 25; Paper 26.x and Velocity 4.4.1 require Java 25 at runtime. |
 | **CLI** (Node.js 18+, one runtime dependency) | `cli/` | Installs from npm. Gives you an interactive shell, local-editor workflow, verified file transfers, live console stream, and monitoring dashboards. |
 
 Both parts are required. The plugin does nothing without a client; the CLI is a client for this plugin.
@@ -17,14 +19,15 @@ Both parts are required. The plugin does nothing without a client; the CLI is a 
 - **Password plus TOTP 2FA**. Bcrypt (cost 12) hashes, RFC 6238 one-time codes with QR setup, 15-minute session tokens bound to your IP.
 - **Brute-force defense**. Per-IP login limiter (3 failures / 5 min) and fail2ban (3 failures, 10-minute ban).
 - **Console control without full access**. Only allowlisted commands run: `list`, `say *`, `whitelist *`, `restart` by default. Add your own patterns.
-- **Full file toolset**. `ls`, `cat`, `edit` in your local `$EDITOR`, `grep`, `find`, `tree`, `cp`, `mv`, `rm`, `head`, `tail`, `wc`.
-- **Verified transfers**. `cpush`, `cpull`, and `csync` stream in 64 KB chunks and check SHA-256 on both ends.
-- **Live monitoring**. `stats` for CPU/RAM/disk, `tps`, a `top` dashboard, and a live console stream with `log --grep`.
+- **Full file toolset**. `ls`, `cat`, `edit` in your local `$EDITOR`, `grep`, `find`, `tree`, `cp`, `mv`, `rm`, `head`, `tail`, `wc`, `sha256`, `du`, and `diff`.
+- **Verified, resumable transfers**. `cpush`, `cpull`, and `csync` stream in chunks, check SHA-256 on both ends, persist resumable upload ids, and resume automatically after a dropped connection or expired session; `transfers` shows active ones.
+- **Live monitoring and players**. `stats` for CPU/RAM/disk, `disk`, `tps`, `players` with ping and game mode, a `top` dashboard with TPS and CPU history sparklines, a live console stream with `log --grep`, and `doctor` health checks.
+- **Polished terminal experience**. Themes (`creeper`, `nether`, `end`, `mono`), a branded banner and welcome card, categorized help, tab completion, typo suggestions, transfer progress bars, and automatic plain output when piped or when `NO_COLOR` is set.
 - **Accountability**. Every action appends to an audit log with timestamp, source IP, user, and parameters.
 
 ## Install
 
-1. Drop `CreeperCLI-1.1.0.jar` into the server or proxy's `plugins/` folder and restart.
+1. Drop `CreeperCLI-1.3.0.jar` into the server or proxy's `plugins/` folder and restart.
 2. Create a user from the server console: `/creepercli user add steve <strong-password>`.
 3. Install the CLI on your computer: `npm install -g creepercli`.
 4. Connect: `creepercli login --host <server-ip> --port 45678`. The CLI drops you into the interactive shell.
@@ -62,7 +65,7 @@ Ready-to-post listings for Modrinth, SpigotMC, Hangar, CurseForge, npm, and GitH
 
 ## Development
 
-- Plugin: JDK 21 and Maven. Run `mvn -B clean verify` in `plugin/`.
+- Plugin: JDK 25 and Maven (emits Java 21 bytecode for proxy compatibility). Run `mvn -B clean verify` in `plugin/`.
 - CLI: Node.js 18+. Run `npm ci`, `npm test`, and `npm pack --dry-run` in `cli/`.
 
 ## Releases
