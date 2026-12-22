@@ -65,7 +65,7 @@ public final class AdminHandler {
         out.add("  /creepercli status     - Show server listener & connection stats");
         out.add("  /creepercli reload     - Reload config.yml & user store");
         out.add("  /creepercli user       - Manage users: add <name> <pass> | remove <name> | list");
-        out.add("  /creepercli update     - Check for updates on Modrinth");
+        out.add("  /creepercli update     - Check for updates (DemonZ and Modrinth)");
     }
 
     private void status(List<String> out) {
@@ -90,11 +90,21 @@ public final class AdminHandler {
     }
 
     private void update(List<String> out) {
-        out.add("Update check scheduled on Modrinth.");
+        String mode = plugin.cfg() == null ? "auto" : plugin.cfg().updateSource();
+        String label = switch (mode) {
+            case "demonz" -> "DemonZ";
+            case "modrinth" -> "Modrinth";
+            default -> "DemonZ and Modrinth";
+        };
+        out.add("Update check scheduled on " + label + ".");
         if (plugin.updateChecker() != null) {
             plugin.checkForUpdatesAsync();
             if (plugin.updateChecker().isUpdateAvailable()) {
-                out.add("Update available: v" + plugin.updateChecker().latestVersion() + " (https://modrinth.com/project/creepercli)");
+                String source = plugin.updateChecker().latestSource();
+                String url = plugin.updateChecker().latestUrl();
+                out.add("Update available: v" + plugin.updateChecker().latestVersion()
+                        + (source != null ? " on " + source : "")
+                        + (url != null ? " (" + url + ")" : ""));
             } else {
                 out.add("Current version: v" + plugin.version() + "; results will be logged when the check completes");
             }
