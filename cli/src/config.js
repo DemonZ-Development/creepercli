@@ -1,5 +1,3 @@
- 
-
 'use strict';
 
 const fs = require('fs');
@@ -13,6 +11,8 @@ const DEFAULTS = {
   port: 45678,
   editor: process.env.EDITOR || 'vi',
   topRefreshMs: 2000,
+  theme: 'creeper',
+  banner: true,
 };
 
 function load() {
@@ -30,7 +30,9 @@ function save(newConfig) {
   try {
     fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
     const existing = load();
+    delete existing.historyFile;
     const updated = { ...existing, ...newConfig };
+    delete updated.historyFile;
     fs.writeFileSync(CONFIG_FILE, JSON.stringify(updated, null, 2), { mode: 0o600 });
   } catch {
   }
@@ -41,6 +43,8 @@ function applyFlags(cfg, flags) {
   if (flags.port) cfg.port = flags.port;
   if (flags.editor) cfg.editor = flags.editor;
   if (flags.refresh) cfg.topRefreshMs = flags.refresh;
+  if (flags.theme) cfg.theme = flags.theme;
+  if (flags.banner === false) cfg.banner = false;
   return cfg;
 }
 
