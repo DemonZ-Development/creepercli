@@ -5,6 +5,7 @@ package dev.demonzdevelopment.creepercli.platform.bukkit;
 import dev.demonzdevelopment.creepercli.CreeperCLIPlugin;
 import dev.demonzdevelopment.creepercli.CreeperError;
 import dev.demonzdevelopment.creepercli.Protocol;
+import dev.demonzdevelopment.creepercli.platform.ConsoleOutput;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -12,7 +13,6 @@ import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 
-import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -49,19 +49,10 @@ public final class BukkitConsoleBridge implements dev.demonzdevelopment.creeperc
             boolean okFinal = ok;
             Bukkit.getScheduler().runTaskLaterAsynchronously(loader, () -> {
                 long elapsed = (System.nanoTime() - start) / 1_000_000;
-                List<String> all = new ArrayList<>(sender.lines());
-                all.addAll(core.logs().since(mark));
-                if (fileOffset >= 0) {
-                    try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(logFile, "r")) {
-                        raf.seek(fileOffset);
-                        String line;
-                        while ((line = raf.readLine()) != null) {
-                            if (!line.isBlank()) all.add(line);
-                        }
-                    } catch (IOException e) {
-                        core.getLogger().warning("exec log capture failed: " + e.getMessage());
-                    }
-                }
+                List<String> primary = new ArrayList<>(sender.lines());
+                primary.addAll(core.logs().since(mark));
+                List<String> logFileLines = ConsoleOutput.readNewLogLines(logFile, fileOffset, core.getLogger());
+                List<String> all = ConsoleOutput.mergeLines(primary, logFileLines);
                 future.complete(new Result(okFinal, all, elapsed));
             }, 6);
         });
